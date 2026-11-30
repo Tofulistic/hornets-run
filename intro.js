@@ -4,6 +4,7 @@
 // All shots, models and caption wording are original to this game.
 import * as THREE from 'three';
 import { buildHornet } from './jet.js';
+import { buildBlackHawk, SCALE as HELI_SCALE } from './heli.js';
 import { makeSky } from './sky.js';
 import * as T from './textures.js';
 import { Water } from 'three/addons/objects/Water.js';
@@ -44,13 +45,6 @@ function pilotInto(jet) { // seated pilot inside the canopy
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.35, 4, 10), std({ color: '#55583f', roughness: 0.9 })); body.position.set(0, 0.78, -5.25); p.add(body);
   jet.add(p); jet.traverse((o) => { if (o.material && o.material.transparent && o.material.opacity > 0.7 && o.material.metalness > 0.5) { o.material = o.material.clone(); o.material.opacity = 0.32; } });
   jet.userData.helmet = h; return h;
-}
-function helicopter() {
-  const g = new THREE.Group(); const m = std({ color: '#6d7378', roughness: 0.6 });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(1.4, 5, 6, 12).rotateX(Math.PI / 2), m); body.position.y = 1.5; g.add(body);
-  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.5, 7, 8).rotateX(Math.PI / 2), m); tail.position.set(0, 2, 6); g.add(tail);
-  const rotor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.06, 0.4), std({ color: '#222' })); rotor.position.y = 3.3; g.add(rotor);
-  g.userData.rotor = rotor; return g;
 }
 function radarTex() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const tex = new THREE.CanvasTexture(c);
@@ -137,7 +131,8 @@ export class Intro {
     pilotInto(this.parked[0]);
     this.sky4 = ['100', '101', '102', '103'].map((n, i) => { const j = buildHornet({ modex: n, paint: '#9aa1a8' }); scene.add(j); j.userData.h = pilotInto(j); return j; });
     this.solo = buildHornet({ modex: '210' }); scene.add(this.solo);
-    this.heli = helicopter(); scene.add(this.heli);
+    // the Black Hawk from the convoy sim, at full size: plane guard off the side, then a low pass over the deck
+    this.heli = buildBlackHawk({ tailNumber: '55' }); this.heli.scale.setScalar(1 / HELI_SCALE); scene.add(this.heli);
     // people: deck crew, yellow-shirt director, three aviators walking, a pilot giving a thumbs-up
     const C = this.crew = {};
     const put = (k, col, p, ry = 0, o) => { const m = person(col, o); m.position.copy(p); m.rotation.y = ry; scene.add(m); C[k] = m; return m; };
@@ -190,7 +185,10 @@ export class Intro {
     // solo jet: pulls up into a vertical climb ahead of the ship
     const sp = (t * 70) % 1400; this.solo.position.set(-80, 40 + Math.max(0, sp - 400) * 0.9, -300 - Math.min(sp, 400)); this.solo.rotation.set(sp > 400 ? Math.min(1.4, (sp - 400) * 0.01) : 0, 0, 0); this.solo.userData.animate(dt, { thr: 1, ab: true, gearDown: false });
     // helicopter (plane guard) hovering off the side
-    this.heli.position.set(-120 + Math.sin(t * 0.2) * 4, 18 + Math.sin(t * 0.7), -40); this.heli.rotation.y = 0.6; this.heli.userData.rotor.rotation.y += dt * 30;
+    if (R > 21.6 && R < 24.6) { // low pass across the bow, nose down a touch, banking out
+      const k = (R - 21.6) / 3; this.heli.position.set(-70 + k * 150, 9 + k * 3, -95 + k * 10); this.heli.rotation.set(0.12, -Math.PI / 2 + 0.1, -0.08 - k * 0.15);
+    } else { this.heli.position.set(-120 + Math.sin(t * 0.2) * 4, 18 + Math.sin(t * 0.7), -40); this.heli.rotation.set(0.03, 0.6, Math.sin(t * 0.5) * 0.03); }
+    this.heli.userData.animate(dt, 1);
     // island funnel haze
     if (Math.random() < dt * 6) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: '#6a645c', transparent: true, depthWrite: false, opacity: 0.4, fog: true })); s.position.set(30, 35, 40); s.scale.setScalar(4); this.scene.add(s); this.smoke.push({ s, a: 0 }); }
     for (let i = this.smoke.length - 1; i >= 0; i--) { const p = this.smoke[i]; p.a += dt; p.s.position.x -= dt * 3; p.s.position.y += dt * 2; p.s.position.z += dt * 4; p.s.scale.setScalar(4 + p.a * 4); p.s.material.opacity = 0.4 * Math.max(0, 1 - p.a / 6); if (p.a > 6) { this.scene.remove(p.s); this.smoke.splice(i, 1); } }
@@ -262,13 +260,13 @@ function buildEDL(I) {
     S(3.9, full({ from: catP(5.5, 0.9, -1), to: catP(5.2, 1.0, -3), look: catP(0, 0.6, -3.5), fov: 36 })),               // fuselage side, roundel
     S(5.1, full({ from: catP(0, 1.45, -4.2), to: catP(0, 1.42, -4.4), look: catP(0, 0.9, -30), fov: 46 })),              // over the pilot's shoulder, out over the nose
     S(6.6, full({ from: [-37.5, 0.8, -40], to: [-37.6, 0.6, -46], look: [-42, -20, -70], fov: 50, roll: 0.05 })),          // over the deck edge, sea far below
-    S(7.7, [full({ from: [-60, 4, 20], look: () => I.heli.position, fov: 30 }), full({ from: catP(0, 1.45, -4.2), look: catP(-2, 0.4, -40), fov: 46 })], { strobe: 0.3 }),
+    S(7.7, [full({ from: [-60, 4, 20], look: () => I.heli.position, fov: 22 }), full({ from: catP(0, 1.45, -4.2), look: catP(-2, 0.4, -40), fov: 46 })], { strobe: 0.3 }),
     S(10.4, full({ from: [3, 0.45, -6], to: [2.6, 0.5, -5], look: catP(0, 0.8, -1), fov: 38 })),                          // low on the deck as the jet rolls onto the shuttle
     S(14.0, full({ from: [-10, 1.6, 0], to: [-10, 1.7, -2], look: soloP, fov: 26 })),                                     // a jet climbing into the blue
     S(17.6, [full({ from: [8, 1.6, -2], look: crew('yellow', 1.5), fov: 32 }), full({ from: [-4, 1.2, -22], look: catP(0, 1.4, 0), fov: 40 })], { strobe: 0.27 }),
     S(20.3, full({ from: catP(0, 2.2, -10), to: catP(0, 2.2, -10), look: catP(0, 1.6, -60), fov: 62 })),                  // riding the nose down the catapult
     S(21.2, full({ from: [6, 0.4, -120], to: [6, 0.4, -120], look: catP(0, 1, -4), fov: 46 })),                           // launch roars past low
-    S(22.5, full({ from: [-30, 2, -120], look: [0, 6, -60], fov: 40 })),
+    S(22.5, full({ from: [-8, 1.4, -70], to: [-8, 1.4, -71], look: () => I.heli.position, fov: 44 })),                     // the Black Hawk roars across the bow
     S(23.5, full({ from: [-10, 1.6, 10], to: [-9, 1.6, 8], look: [30, 26, 40], fov: 36 })),                                // island and its haze
     S(24.3, full({ from: [6, 1.3, 1.2], to: [5.2, 1.3, 1.6], look: crew('yellow', 1.5), lookTo: crew('yellow', 1.6), fov: 34 })), // director, arms up
     S(28.3, full({ from: [-18, 2.6, 64], to: [-17, 2.4, 68], look: [-25, 1.8, 90], fov: 38 })),                           // parked row
