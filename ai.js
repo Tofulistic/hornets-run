@@ -1,7 +1,7 @@
 // AI jets (bandits, wingmen, formation lead), missiles, flares and explosions.
 // AI flies a point-mass "bank-to-turn" model at RC scale so it moves like the player's jet.
 import * as THREE from 'three';
-import { glowTex } from './textures.js';
+import { glowTex } from './textures.js?v=20261130c';
 
 const V3 = THREE.Vector3; const _a = new V3(), _b = new V3(), _c = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));

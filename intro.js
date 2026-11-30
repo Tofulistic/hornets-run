@@ -3,10 +3,10 @@
 // Timeline is in "edit seconds" at 136 BPM; main.js maps the music clock onto it so cuts land on the beat.
 // All shots, models and caption wording are original to this game.
 import * as THREE from 'three';
-import { buildHornet } from './jet.js';
-import { buildBlackHawk, SCALE as HELI_SCALE } from './heli.js';
-import { makeSky } from './sky.js';
-import * as T from './textures.js';
+import { buildHornet } from './jet.js?v=20261130c';
+import { buildBlackHawk, SCALE as HELI_SCALE } from './heli.js?v=20261130c';
+import { makeSky } from './sky.js?v=20261130c';
+import * as T from './textures.js?v=20261130c';
 import { Water } from 'three/addons/objects/Water.js';
 
 const V3 = THREE.Vector3; const std = (o) => new THREE.MeshStandardMaterial(o);

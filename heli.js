@@ -1,7 +1,7 @@
 // Procedural RC-scale Black Hawk style helicopter.
 // Designed in full-scale metres, then scaled to RC size (~0.62 m long).
 import * as THREE from 'three';
-import { makeCanvas, toTex, noise2, glowTex } from './textures.js';
+import { makeCanvas, toTex, noise2, glowTex } from './textures.js?v=20261130c';
 
 export const SCALE = 0.04;
 export const GEAR_CLEAR = 0.07;        // CG height above wheels (RC metres)

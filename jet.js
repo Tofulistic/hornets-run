@@ -1,6 +1,6 @@
 // Procedural F/A-18E/F-style Super Hornet (real scale, metres). Nose points -Z, up +Y, right +X.
 import * as THREE from 'three';
-import { makeCanvas, toTex, glowTex } from './textures.js';
+import { makeCanvas, toTex, glowTex } from './textures.js?v=20261130c';
 
 export const GEAR_H = 2.35; // CG height above the deck with gear down
 

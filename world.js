@@ -2,8 +2,8 @@
 // Each builder returns the collision interface the flight model expects plus spawn points and mission props.
 import * as THREE from 'three';
 import { Water } from 'three/addons/objects/Water.js';
-import * as T from './textures.js';
-import { makeSky } from './sky.js';
+import * as T from './textures.js?v=20261130c';
+import { makeSky } from './sky.js?v=20261130c';
 
 const V3 = THREE.Vector3;
 export const std = (o) => new THREE.MeshStandardMaterial(o);

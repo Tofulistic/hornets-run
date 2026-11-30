@@ -1,5 +1,5 @@
 // Network-first so updates show up right away; falls back to the cached copy when offline.
-const CACHE = 'toprc-hr-v1';
+const CACHE = 'toprc-hr-20261130c';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
