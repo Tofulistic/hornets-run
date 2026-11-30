@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="theme-color" content="#120d0a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -280,6 +280,29 @@
   #titleCard small { font-family:'Barlow Condensed','Arial Narrow',sans-serif; letter-spacing:.6em; font-size:clamp(14px,2vw,22px); color:#ffd7a0; text-shadow:0 2px 12px #000; font-weight:600; }
   #titleCard b { font-family:'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; font-size:clamp(56px,11vw,150px); line-height:.95; letter-spacing:.05em; background:linear-gradient(180deg,#fff6e6,#f3a64e 65%,#a9481a); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 4px 18px rgba(0,0,0,.7)); }
   #titleCard em { font-style:normal; font-size:15px; letter-spacing:.3em; text-transform:uppercase; color:#e8dccc; text-shadow:0 2px 10px #000; margin-top:8px; }
+  /* film captions: heavy italic, yellow with a black edge, like a 16 mm unit film */
+  #filmCaps { position:absolute; inset:11vh 0; pointer-events:none; font-family:'Barlow Condensed','Arial Narrow',sans-serif; font-style:italic; font-weight:800; text-transform:uppercase; }
+  #filmCaps .fc { position:absolute; color:#ffd21e; line-height:.95; letter-spacing:.01em; -webkit-text-stroke:1.5px #111; paint-order:stroke fill; text-shadow:0 2px 0 #111, 0 0 16px rgba(0,0,0,.5); animation:fcIn .12s steps(2) both; }
+  @keyframes fcIn { from { opacity:0; transform:translateY(4px); } }
+  #filmCaps .title { left:5vw; top:4vh; color:#fff; }
+  #filmCaps .title i { display:block; font-size:clamp(12px,1.6vw,20px); color:#ffd21e; }
+  #filmCaps .title b { display:block; font-size:clamp(28px,4.4vw,60px); font-weight:800; }
+  #filmCaps .title s { display:block; text-decoration:none; font-size:clamp(12px,1.6vw,20px); color:#fff; }
+  #filmCaps .credit { left:5vw; bottom:4vh; color:#fff; font-size:clamp(11px,1.5vw,18px); line-height:1.05; }
+  #filmCaps .credit span, #filmCaps .credit b { display:block; } #filmCaps .credit b { color:#ffd21e; font-size:1.15em; }
+  #filmCaps .lowleft { left:5vw; bottom:4vh; font-size:clamp(14px,2vw,26px); } #filmCaps .lowleft em { font-style:inherit; color:#fff; }
+  #filmCaps .topleft { left:5vw; top:5vh; font-size:clamp(18px,2.6vw,36px); } #filmCaps .white { color:#fff; }
+  #filmCaps .pip { left:7vw; bottom:24vh; font-size:clamp(20px,3vw,42px); color:#fff; } #filmCaps .pip2 { left:7vw; bottom:18vh; font-size:clamp(20px,3vw,42px); color:#fff; }
+  #filmCaps .right { right:9vw; bottom:10vh; font-size:clamp(26px,4vw,56px); }
+  #filmCaps .water { right:5vw; top:4vh; font-size:clamp(11px,1.4vw,17px); }
+  #filmCaps .lowleft2 { left:6vw; bottom:6vh; font-size:clamp(16px,2.2vw,30px); color:#fff; }
+  #filmCaps .lyric { left:0; right:0; bottom:7vh; text-align:center; font-size:clamp(26px,4.2vw,58px); color:#fff; }
+  #filmCaps .lyric:first-line { color:#fff; }
+  #filmCaps .top { left:0; right:0; top:4vh; text-align:center; font-size:clamp(24px,3.6vw,50px); color:#fff; }
+  #filmCaps .end { left:0; right:0; top:28%; text-align:center; color:#fff; font-style:normal; }
+  #filmCaps .end small { display:block; letter-spacing:.6em; font-size:clamp(14px,2vw,22px); color:#ffd21e; }
+  #filmCaps .end b { display:block; font-size:clamp(56px,10vw,140px); font-style:italic; }
+  #filmCaps .end em { display:block; font-size:15px; letter-spacing:.3em; font-weight:600; font-style:normal; }
   #rights { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:31; max-width:92vw; font-size:12px; color:#d9cfc2; background:rgba(0,0,0,.45); padding:6px 12px; border-radius:6px; opacity:0; transition:opacity .8s; pointer-events:none; }
   #rights.show { opacity:1; }
   .rightsbox { font-size:13px; color:var(--dim); border-left:2px solid var(--accent); padding:6px 10px; margin:10px 0; line-height:1.5; }
@@ -301,8 +324,7 @@
 </div>
 <div id="letterbox" aria-hidden="true"><i></i><i></i></div>
 <div id="introUI" class="hidden">
-  <div id="cards"></div>
-  <div id="titleCard"><small>TopRC</small><b>Hornets Run</b><em>an RC jet simulator</em></div>
+  <div id="filmCaps"></div>
   <div class="skip">Click or press any key to skip</div>
 </div>
 <div id="rights" aria-live="polite"></div>
@@ -400,7 +422,7 @@
             <div class="seg" data-key="flightMusic"><button data-v="off">Engine only</button><button data-v="anthem">Original anthem</button><button data-v="mine">My song (loops)</button></div>
             <div id="songPick" class="songpick" style="margin-top:12px"><button id="btnMusic">Choose song file</button><button id="btnMusicClear" class="ghost hidden">Remove</button><button id="btnReplay" class="ghost">Replay opening</button></div>
             <p class="note strong" id="musicName"></p>
-            <input type="file" id="musicFile" accept="audio/*" class="hidden">
+            <input type="file" id="musicFile" accept="audio/*,video/mp4,video/quicktime,.m4a,.mp3,.mp4,.mov" class="hidden">
             <p class="rightsbox">Want the film's theme? Choose your own copy of it here. It stays on this device and plays from it; it is never uploaded or shared with the game. All rights belong to its owners.</p>
             <div class="sliders one" id="soundSliders"></div>
           </div>

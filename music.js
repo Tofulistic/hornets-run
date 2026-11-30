@@ -50,6 +50,26 @@ export class Music {
     } catch (e) { t = null; }
     this._hit = { url: this.url, t }; return t;
   }
+  // tempo + first beat, so the opening's cuts land on this song's beat
+  async beatInfo() {
+    if (this._beat && this._beat.url === this.url) return this._beat.v;
+    let v = null;
+    try {
+      const buf = await (await fetch(this.url)).arrayBuffer();
+      const C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 22050);
+      const au = await C.decodeAudioData(buf); const d = au.getChannelData(0), sr = au.sampleRate;
+      const hop = Math.round(sr / 100), n = Math.min(Math.floor(d.length / hop) - 1, 9000);
+      const e = new Float32Array(n); let prev = 0, lp = 0;
+      for (let i = 0; i < n; i++) { let s = 0; for (let j = i * hop; j < (i + 1) * hop; j++) { const x = d[j] - lp; lp += 0.05 * (d[j] - lp); s += x * x; } const r = Math.sqrt(s / hop); e[i] = Math.max(0, r - prev); prev = r; }
+      let best = 0, bl = 0; for (let L = 33; L <= 67; L++) { let s = 0; for (let i = 0; i + L < n; i++) s += e[i] * e[i + L]; if (s > best) { best = s; bl = L; } } // 90-180 BPM
+      // refine to sub-frame by parabolic fit, then find the phase
+      const ac = (L) => { let s = 0; for (let i = 0; i + L < n; i++) s += e[i] * e[i + L]; return s; };
+      const a0 = ac(bl - 1), a2 = ac(bl + 1); const lag = bl + 0.5 * (a0 - a2) / (a0 - 2 * best + a2 || 1);
+      let bp = 0, bs = -1; for (let p = 0; p < bl; p++) { let s = 0; for (let k = 0; p + k * lag < n; k++) s += e[Math.round(p + k * lag)]; if (s > bs) { bs = s; bp = p; } }
+      v = { bpm: 6000 / lag, first: bp / 100 };
+    } catch (err) { v = null; }
+    this._beat = { url: this.url, v }; return v;
+  }
   get loaded() { return !!this.url && this.duration > 0; }
   setVolume(v) { this.vol = v; this.audio.volume = Math.max(0, Math.min(1, v)); }
   play() { if (!this.loaded) return; this.audio.currentTime = 0; this.audio.volume = this.vol; this.audio.play().catch(() => {}); this.playing = true; }

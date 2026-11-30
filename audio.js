@@ -78,28 +78,28 @@ const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const D = 62; // D4
 export class Anthem {
   constructor(sound) { this.s = sound; this.nodes = []; this.playing = false; }
-  start(at = 0) {
+  start(at = 0, { bpm = 92, swell = 8, band = 8 } = {}) {
     const S = this.s; S.init(); const C = S.ctx; this.stop();
     const out = this.out = C.createGain(); out.gain.value = 1.5; out.connect(S.music);
     const t0 = C.currentTime + 0.05 + at; this.t0 = t0; this.playing = true;
-    const beat = 60 / 92, bar = beat * 4;
+    const beat = 60 / bpm, bar = beat * 4;
     const rev = this.reverb(C); rev.connect(out);
     const wet = C.createGain(); wet.gain.value = 0.25; wet.connect(rev);
     const bus = C.createGain(); bus.connect(out); bus.connect(wet);
     const prog = [[D, D + 3, D + 7], [D - 4, D, D + 3], [D - 9 + 12, D + 3, D + 7 - 12 + 12], [D - 2, D + 2, D + 5]]; // Dm  Bb  F  C (voiced)
     const roots = [D - 24, D - 28, D - 21, D - 26];
     // 1) the swell: pad + low drone, 4 bars
-    for (let b = 0; b < 8; b++) {
+    for (let b = 0; b < swell; b++) {
       const ch = prog[b % 4], st = t0 + b * bar;
-      for (const n of ch) this.pad(bus, NOTE(n), st, bar * 1.05, b < 4 ? 0.016 + b * 0.004 : 0.028);
+      for (const n of ch) this.pad(bus, NOTE(n), st, bar * 1.05, b < swell / 2 ? 0.016 + b * 0.004 : 0.028);
       this.pad(bus, NOTE(roots[b % 4]), st, bar * 1.05, 0.05, 'triangle');
     }
     // heartbeat on the swell
-    for (let i = 0; i < 16; i++) this.kick(bus, t0 + i * beat * 2, 0.18 + i * 0.012);
+    for (let i = 0; i < swell * 2; i++) this.kick(bus, t0 + i * beat * 2, 0.18 + i * 0.012);
     // 2) the hit at bar 8 (title), then the band
-    const hit = t0 + 8 * bar; this.hitT = hit - t0;
+    const hit = t0 + swell * bar; this.hitT = hit - t0;
     this.boomHit(bus, hit);
-    for (let b = 0; b < 8; b++) {
+    for (let b = 0; b < band; b++) {
       const st = hit + b * bar, ch = prog[b % 4];
       for (let k = 0; k < 4; k++) { this.kick(bus, st + k * beat, 0.42); if (k % 2) this.snare(bus, st + k * beat, 0.2); }
       for (let k = 0; k < 8; k++) this.hat(bus, st + k * beat / 2, 0.035);
@@ -110,8 +110,8 @@ export class Anthem {
     // lead line over the band (original melody)
     const mel = [[69, 2], [74, 1], [72, 1], [70, 3], [69, 1], [65, 2], [67, 1], [69, 1], [64, 4], [69, 2], [74, 1], [76, 1], [77, 3], [76, 1], [74, 2], [72, 1], [70, 1], [69, 4]];
     let tt = hit + 0 * bar;
-    for (const [n, d] of mel) { this.lead(bus, NOTE(n), tt, d * beat * 0.95, 0.045); tt += d * beat; }
-    this.dur = 16 * bar + 2;
+    for (let rep = 0; rep < Math.max(1, Math.floor(band / 8)); rep++) for (const [n, d] of mel) { this.lead(bus, NOTE(n), tt, d * beat * 0.95, 0.045); tt += d * beat; }
+    this.dur = (swell + band) * bar + 2;
   }
   osc(type, f, st, dur, g0, dest, { attack = 0.02, release = 0.3, detune = 0 } = {}) {
     const C = this.s.ctx; const o = C.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune;

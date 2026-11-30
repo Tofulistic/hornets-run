@@ -10,7 +10,7 @@ import { buildWorld, DECK, gorgeX } from './world.js';
 import { AIJet, FX, Missile, Flare, Escort } from './ai.js';
 import { Sound, Anthem } from './audio.js';
 import { HUD, fmt } from './hud.js';
-import { Intro, CARDS } from './intro.js';
+import { Intro, EDIT_BPM, EDIT_LEN } from './intro.js';
 import { Input } from './input.js';
 import { initSetup } from './setup.js';
 import { Music } from './music.js';
@@ -584,41 +584,41 @@ let introSongTimer = 0;
 async function playIntro() {
   sound.init(); menuScene?.dispose();
   introSong = cfg.introMusic === 'mine' && music.loaded;
-  let pre = 0, delay = 0, loopUntil = 0;
+  // map the music clock onto the edit's timeline so every cut lands on a beat
+  let map = (x) => x;
   if (introSong) {
-    // line the title up with the song's big moment, and keep the montage going for the length of the song
-    const hit = await music.hitTime();
-    if (hit != null) { if (hit > 20.9) pre = hit - 20.9; else delay = 20.9 - hit; }
-    loopUntil = Math.min(music.duration + delay, 240);
+    const b = await music.beatInfo();
+    if (b) {
+      let bpm = b.bpm; while (bpm < 100) bpm *= 2; while (bpm > 175) bpm /= 2;
+      const same = Math.abs(bpm - EDIT_BPM) < 3 && music.duration < 80; // the edit's own soundtrack: play it 1:1
+      const ratio = same ? 1 : bpm / EDIT_BPM, s0 = same ? 0 : b.first;
+      map = (x) => (x - s0) * ratio;
+    }
   }
-  intro = new Intro(renderer, { pre, loopUntil }); intro.songDelay = delay; intro.resize(); intro.cardsShown = new Set();
-  document.body.classList.add('cine'); $('introUI').classList.remove('hidden'); $('cards').innerHTML = ''; $('titleCard').classList.remove('show');
+  intro = new Intro(renderer, { capEl: $('filmCaps'), songName: introSong ? music.name : '' }); intro.map = map;
+  document.body.classList.add('cine'); $('introUI').classList.remove('hidden');
   if (introSong) {
-    music.audio.loop = false; clearTimeout(introSongTimer); introSongTimer = setTimeout(() => music.play(), delay * 1000);
-    $('rights').innerHTML = `♪ “${music.name.replace(/[<>&]/g, '')}” — all rights belong to its owners. Played from your device, not distributed with this game.`; $('rights').classList.add('show');
-  } else if (cfg.introMusic !== 'off') anthem.start();
+    music.audio.loop = false; clearTimeout(introSongTimer); music.play();
+    // the film's own credit card names the song and its owners; the small note returns under the menu
+    $('rights').innerHTML = `♪ “${music.name.replace(/[<>&]/g, '')}” — all rights belong to its owners. Played from your device, not distributed with this game.`; $('rights').classList.remove('show');
+  } else if (cfg.introMusic !== 'off') anthem.start(0, { bpm: EDIT_BPM, swell: 4, band: 32 });
 }
 function skipIntro() { if (!intro) return; intro.skipping = true; endIntro(); }
 function endIntro() {
   if (!intro) return; intro.dispose(); intro = null; document.body.classList.remove('cine'); $('introUI').classList.add('hidden'); if (!introSong) $('rights').classList.remove('show');
   clearTimeout(introSongTimer);
   if (introSong) { // the song carries on quietly under the menu until it ends or you fly
-    if (!music.playing || music.audio.ended) { music.stop(); $('rights').classList.remove('show'); } else { music.audio.volume = music.vol * 0.55; menuSong = true; music.audio.onended = () => { menuSong = false; $('rights').classList.remove('show'); }; }
+    if (!music.playing || music.audio.ended) { music.stop(); $('rights').classList.remove('show'); } else { $('rights').classList.add('show'); music.audio.volume = music.vol * 0.55; menuSong = true; music.audio.onended = () => { menuSong = false; $('rights').classList.remove('show'); }; }
   } else anthem.fade(2);
   cfg.seenIntro = true; saveCfg();
   $('menu').classList.remove('hidden'); menuBackdrop(); placeInd(true); enterMenu();
 }
 function introFrame(dt) {
-  // lock the pictures to the music clock so the title always lands on the beat, even if frames drop
-  if (introSong && music.audio.ended) { endIntro(); return; } // song finished: straight to the menu, no frozen frame
-  const clock = introSong ? (music.audio.paused ? null : music.audio.currentTime + intro.songDelay) : anthem.playing ? anthem.time : null;
-  if (clock != null && clock > intro.t) dt = Math.min(0.25, clock - intro.t); else if (clock != null) dt = 0;
-  intro.update(dt); const t = intro.u;
-  for (const [i, c] of CARDS.entries()) {
-    if (t >= c.t && !intro.cardsShown.has(i)) { intro.cardsShown.add(i); const el = document.createElement('p'); el.className = 'card'; el.innerHTML = c.html; $('cards').appendChild(el); requestAnimationFrame(() => el.classList.add('show')); setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 900); }, c.d * 1000); }
-  }
-  $('titleCard').classList.toggle('show', t > 20.9 && t < 33 && intro.cycle === 0);
-  renderer.toneMappingExposure = 1.05; bloom.strength = 0.55; rpass.scene = intro.scene; rpass.camera = intro.camera; composer.render();
+  if (introSong && music.audio.ended) { endIntro(); return; } // song finished: straight to the menu
+  // the music is the clock: pictures follow it exactly, even if frames drop
+  const clock = introSong ? (music.audio.paused ? null : music.audio.currentTime) : anthem.playing ? anthem.time : null;
+  const r = clock != null ? Math.max(0, intro.map(clock)) : intro.r + dt;
+  intro.update(dt, r); intro.render();
   if (intro.done) endIntro();
 }
 $('splash').onclick = () => {
